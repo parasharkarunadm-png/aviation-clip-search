@@ -1,0 +1,254 @@
+[
+  {
+    "query_id": "q001",
+    "query": "Aircraft paint peeling defect",
+    "tier": 1,
+    "label": "paint_peel",
+    "precision@10": 0.6,
+    "recall@10": 0.5455,
+    "mrr": 1.0,
+    "retrieved": [
+      "183.jpg",
+      "380.jpg",
+      "328.jpg",
+      "224.jpg",
+      "154.jpg",
+      "215.jpg",
+      "285.jpg",
+      "157.jpg",
+      "236.jpg",
+      "362.jpg"
+    ]
+  },
+  {
+    "query_id": "q002",
+    "query": "Burns paint peel upper left",
+    "tier": 1,
+    "label": "paint_peel",
+    "precision@10": 0.4,
+    "recall@10": 0.3636,
+    "mrr": 1.0,
+    "retrieved": [
+      "183.jpg",
+      "154.jpg",
+      "397.jpg",
+      "313.jpg",
+      "045.jpg",
+      "380.jpg",
+      "365.jpg",
+      "157.jpg",
+      "195.jpg",
+      "014.jpg"
+    ]
+  },
+  {
+    "query_id": "q003",
+    "query": "Deep red paint peeling panel defect",
+    "tier": 1,
+    "label": "paint_peel",
+    "precision@10": 0.6,
+    "recall@10": 0.5455,
+    "mrr": 1.0,
+    "retrieved": [
+      "183.jpg",
+      "154.jpg",
+      "380.jpg",
+      "215.jpg",
+      "328.jpg",
+      "285.jpg",
+      "071.jpg",
+      "182.jpg",
+      "224.jpg",
+      "313.jpg"
+    ]
+  },
+  {
+    "query_id": "q004",
+    "query": "iconductor rivet damage lower right",
+    "tier": 1,
+    "label": "rivet_damage",
+    "precision@10": 0.4,
+    "recall@10": 0.6667,
+    "mrr": 0.5,
+    "retrieved": [
+      "183.jpg",
+      "285.jpg",
+      "328.jpg",
+      "236.jpg",
+      "380.jpg",
+      "206.jpg",
+      "365.jpg",
+      "157.jpg",
+      "224.jpg",
+      "014.jpg"
+    ]
+  },
+  {
+    "query_id": "q005",
+    "query": "material distortion rivet damage localized",
+    "tier": 1,
+    "label": "rivet_damage",
+    "precision@10": 0.2,
+    "recall@10": 0.3333,
+    "mrr": 0.25,
+    "retrieved": [
+      "183.jpg",
+      "224.jpg",
+      "380.jpg",
+      "157.jpg",
+      "047.jpg",
+      "154.jpg",
+      "285.jpg",
+      "195.jpg",
+      "067.jpg",
+      "014.jpg"
+    ]
+  },
+  {
+    "query_id": "q006",
+    "query": "metallic surface material loss brown rust panel joint",
+    "tier": 1,
+    "label": "rivet_damage",
+    "precision@10": 0.2,
+    "recall@10": 0.3333,
+    "mrr": 0.5,
+    "retrieved": [
+      "183.jpg",
+      "328.jpg",
+      "236.jpg",
+      "365.jpg",
+      "380.jpg",
+      "285.jpg",
+      "215.jpg",
+      "154.jpg",
+      "182.jpg",
+      "014.jpg"
+    ]
+  },
+  {
+    "query_id": "q007",
+    "query": "Brownish-yellow surface rust texture",
+    "tier": 1,
+    "label": "rust",
+    "precision@10": 0.3,
+    "recall@10": 0.3333,
+    "mrr": 0.5,
+    "retrieved": [
+      "365.jpg",
+      "236.jpg",
+      "328.jpg",
+      "183.jpg",
+      "242.jpg",
+      "285.jpg",
+      "397.jpg",
+      "182.jpg",
+      "215.jpg",
+      "151.jpg"
+    ]
+  },
+  {
+    "query_id": "q008",
+    "query": "Irregular surface rust particlularized area",
+    "tier": 1,
+    "label": "rust",
+    "precision@10": 0.2,
+    "recall@10": 0.2222,
+    "mrr": 0.2,
+    "retrieved": [
+      "365.jpg",
+      "328.jpg",
+      "285.jpg",
+      "183.jpg",
+      "236.jpg",
+      "154.jpg",
+      "380.jpg",
+      "397.jpg",
+      "215.jpg",
+      "014.jpg"
+    ]
+  },
+  {
+    "query_id": "q009",
+    "query": "Irregular textured surface rust localized",
+    "tier": 1,
+    "label": "rust",
+    "precision@10": 0.2,
+    "recall@10": 0.2222,
+    "mrr": 0.25,
+    "retrieved": [
+      "365.jpg",
+      "328.jpg",
+      "183.jpg",
+      "236.jpg",
+      "285.jpg",
+      "380.jpg",
+      "154.jpg",
+      "242.jpg",
+      "215.jpg",
+      "014.jpg"
+    ]
+  },
+  {
+    "query_id": "q010",
+    "query": "$-$ 3. localized surface gouge contrast scratch",
+    "tier": 1,
+    "label": "scratch",
+    "precision@10": 0.1,
+    "recall@10": 0.0476,
+    "mrr": 0.125,
+    "retrieved": [
+      "183.jpg",
+      "380.jpg",
+      "224.jpg",
+      "236.jpg",
+      "328.jpg",
+      "154.jpg",
+      "215.jpg",
+      "014.jpg",
+      "365.jpg",
+      "157.jpg"
+    ]
+  },
+  {
+    "query_id": "q011",
+    "query": "Aircraft skin scratch light gray disruption",
+    "tier": 1,
+    "label": "scratch",
+    "precision@10": 0.5,
+    "recall@10": 0.2381,
+    "mrr": 0.5,
+    "retrieved": [
+      "224.jpg",
+      "394.jpg",
+      "388.jpg",
+      "215.jpg",
+      "014.jpg",
+      "411.jpg",
+      "383.jpg",
+      "067.jpg",
+      "380.jpg",
+      "183.jpg"
+    ]
+  },
+  {
+    "query_id": "q012",
+    "query": "CCR surface abrasion metallic scratch",
+    "tier": 1,
+    "label": "scratch",
+    "precision@10": 0.3,
+    "recall@10": 0.1429,
+    "mrr": 0.25,
+    "retrieved": [
+      "328.jpg",
+      "380.jpg",
+      "215.jpg",
+      "014.jpg",
+      "183.jpg",
+      "151.jpg",
+      "365.jpg",
+      "067.jpg",
+      "182.jpg",
+      "224.jpg"
+    ]
+  }
+]

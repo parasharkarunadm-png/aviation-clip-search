@@ -1,0 +1,14 @@
+outputs/clip_finetuned/
+venv/
+__pycache__/
+*.pyc
+hf key
+data/
+.DS_Store
+x_eval_queries.json
+outputs/faiss/
+outputs/candidate_queries.json
+outputs/curated_queries.json
+outputs/tagging/
+data/pilot/
+outputs/pilot/

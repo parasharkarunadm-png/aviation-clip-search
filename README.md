@@ -1,145 +1,137 @@
 # aviation-clip-search
 
-A multimodal RAG (Retrieval-Augmented Generation) system for aircraft maintenance image search using CLIP fine-tuned on aviation domain data. Search a corpus of aircraft images using natural language text queries.
+Text-to-image search over aircraft fuselage defect photos. CLIP is fine-tuned on descriptions written by a locally run vision-language model.
 
----
+This is a proof of concept and a learning project. It covers the full cycle on a 16GB MacBook: data enrichment, fine-tuning, vector search, and evaluation. The most useful part may be what the evaluation taught me, described below.
 
-## Motivation
+## Result
 
-Public aviation maintenance datasets contain rich visual information — defect types, surface conditions, component states — but retrieval is typically keyword or metadata-driven. This project explores whether a fine-tuned CLIP model, trained on LLM-enriched image descriptions, can enable semantic text-to-image search over aircraft imagery. The long-term goal is a foundation for aircraft parts and component retrieval from simple natural language queries.
+Scored on a strict image-level held-out test split (78 images, 39 populated queries across 3 tiers; 2 queries had no matching test images and were skipped):
 
----
+| Tier | Base P@10 | Fine-tuned P@10 | Base MRR | Fine-tuned MRR |
+|------|-----------|-----------------|----------|----------------|
+| Tier 1 (12, label words) | 0.350 | **0.800** | 0.576 | **0.903** |
+| Tier 2 (15, visual wording) | **0.167** | 0.153 | **0.433** | 0.249 |
+| Tier 3 (12, ambiguous) | 0.108 | **0.117** | 0.181 | **0.265** |
+| **Overall (39 queries)** | 0.205 | **0.341** | 0.400 | **0.455** |
 
-## Architecture
+Read this with care: fine-tuning gave a clear boost on label-style queries (Tier 1), but did not improve visual-synonym queries without the defect label word (Tier 2). See *What I learned* below for why.
 
-The pipeline runs in two stages:
+## Problem
 
-**Stage 1 — Data Enrichment**
-Each labeled image and its defect category are passed to a vision-capable LLM to auto-generate a rich natural language description. A bare label like `corrosion` becomes a structured description capturing surface characteristics, location, lighting conditions, and visual appearance. These image-description pairs form the CLIP fine-tuning dataset.
+Defect photos are usually found through metadata, not through what they show. A technician should be able to type "brown surface rust near a panel joint" and get matching images back.
 
-**Stage 2 — Multimodal RAG**
-CLIP (ViT-B/32 via `open-clip-torch`) is fine-tuned on the enriched pairs using contrastive loss. All images are embedded using the fine-tuned image encoder and stored in a local FAISS vector index. At query time, a text query is embedded using the fine-tuned text encoder and retrieved against the index by cosine similarity.
+## Approach
 
+1. **Enrichment.** The dataset only has four labels. `src/enrich.py` writes a maintenance-style description for each cropped defect region (630 regions), using local Gemma 4 E2B or an OpenAI-compatible vision endpoint (`--backend local | endpoint`).
+2. **Fine-tuning.** CLIP ViT-B/32 was trained on 624 region and description pairs with a contrastive loss.
+3. **Indexing.** Region embeddings are stored in a FAISS inner-product index.
+4. **Evaluation.** The same queries run against the base and fine-tuned indexes.
+
+```mermaid
+flowchart LR
+    A["Image crop + metadata"] --> B["VLM enrichment (local Gemma or endpoint)"]
+    B --> C["Image-text pairs"]
+    C --> D["CLIP ViT-B/32 fine-tuning"]
+    D --> E["FAISS IndexFlatIP"]
+    Q["Plain-language query"] --> D
+    D --> E
+    E --> R["Top-k matching defect images"]
 ```
-Raw Image + Defect Label
-        │
-        ▼
-  Vision LLM (description generation)
-        │
-        ▼
-  Image–Text Pairs (fine-tuning dataset)
-        │
-        ▼
-  CLIP Fine-tuning (contrastive loss, ViT-B/32)
-        │
-        ▼
-  FAISS Vector Index (image embeddings)
-        │
-        ▼
-  Text Query → Embedding → Top-K Image Retrieval
-```
-
----
 
 ## Dataset
 
-**Primary:** [Aircraft Fuselage Defect Detection Dataset (IEEE DataPort)](https://ieee-dataport.org/documents/aircraftfuselagedet2023-aircraft-fuselage-defect-detection-dataset)
-- 5,601 total images across 4 defect categories
-- 400 labeled images (COCO, VOC, and YOLO annotation formats provided)
-- Remaining images unlabeled — candidate for semi-supervised expansion in a second pass
+[Aircraft Fuselage Defect Detection Dataset](https://ieee-dataport.org/documents/aircraftfuselagedet2023-aircraft-fuselage-defect-detection-dataset) (IEEE DataPort). 389 labeled images with 630 annotated regions in four classes (paint_peel, rivet_damage, rust, scratch), plus 5,212 unlabeled images. Images are 1120x960. The data is not included in this repository.
 
-The dataset captures fuselage surface defects photographed under varying lighting conditions, making it representative of real maintenance environment imagery.
+## Training setup
 
----
+| Setting | Value |
+|---------|-------|
+| Backbone | ViT-B/32, OpenAI weights, via open-clip-torch |
+| Pairs | 624 (6 of 630 dropped for garbled text), image-level 60/20/20 split: 232 train (367 regions) / 78 val (135) / 78 test (122), seed 42 |
+| Batch size | 8 |
+| Epochs | 10 (best validation checkpoint saved at epoch 2, val loss 1.5934) |
+| Learning rate | 1e-5 with 50 warmup steps |
+| Loss temperature | 0.07 |
+| Training time | About 5.5 minutes on Apple Silicon (MPS) |
 
-## Project Structure
+## Evaluation design
+
+41 queries in three tiers:
+
+- **Tier 1 (12):** the query contains the defect word. Ground truth is every image with that label.
+- **Tier 2 (16):** visual wording without the label word. Ground truth tagged manually via pooled top-20 results from both models (`q028` had 0 matches in the test pool).
+- **Tier 3 (13):** ambiguous across defect types. Ground truth tagged manually the same way (`q032` had 0 matches in the test pool).
+
+Metrics are Precision@10, Recall@10 and MRR with 95% bootstrap confidence intervals over queries. Candidate queries were generated by Gemma from the descriptions, deduplicated, then picked by hand.
+
+## What I learned
+
+- **Scoring Tier 2 and Tier 3 exposed label shortcutting.** Tier 1 jumped from 0.350 to 0.800 P@10, while Tier 2 (visual phrasing without the label word) slipped from 0.433 to 0.249 MRR. Because the enrichment prompt included the label and descriptions exceeded CLIP's 77-token limit, fine-tuning all weights on 367 pairs taught a strong shortcut to the four label words while narrowing general terms like "oxidation" and "corrosion".
+- **Image-level splitting matters.** An earlier region-level split leaked multi-region photos into training, leaving only 47 held-out images (and capping `rivet_damage` P@10 at 0.600). Switching to a stratified 60/20/20 image-level split gave 78 disjoint test images with >= 11 images per class.
+- **My first evaluation was too optimistic.** Precision@10 first looked like 0.475 to 0.867 because the index included training photos and counted repeated regions of one photo as extra hits.
+- **A silent mismatch is easy to miss.** The first training run built CLIP with plain GELU while indexing and querying used QuickGELU, which OpenAI weights expect. Fixed to `quick_gelu=True` across all scripts.
+- **Crops beat full images for the description model.** On a full image the small model described two regions for one vertical defect. Passing the cropped bounding box fixed most of that.
+- **Local versus hosted.** Enrichment took about 7 hours locally. A hosted vision API would take minutes and likely read better. I chose local to learn the stack, so this is a learning decision, not a production one.
+- **Hardware limits shape the design.** ViT-L/14 ran out of memory on 16GB, 4-bit loading with bitsandbytes needs CUDA, and Python 3.9 failed on current dependencies.
+- **Generated text needs cleaning.** Some descriptions contained stray non-English characters, so they were filtered before training.
+
+## Limitations
+
+- Enrichment prompts included the defect label, which biased fine-tuning toward label keywords over visual synonyms.
+- CLIP reads at most 77 text tokens, so longer descriptions are truncated.
+- The test pool is 78 images across one component type (fuselage skin) and four classes.
+- Manual Tier 2 and 3 ground truth is pooled from top-20 results of both models rather than exhaustive inspection of all 78 images.
+
+## Next steps
+
+- Test unprimed, concise (<77 token) descriptions from a stronger vision endpoint and compare against base CLIP on Tiers 2 and 3.
+- Evaluate parameter-efficient fine-tuning (LoRA or lower learning rate) to preserve base CLIP visual synonyms.
+- Use the 5,212 unlabeled images for pseudo-labeling.
+- Extend to internal maintenance classes (`crack`, `dent`, `chip`) per [docs/pilot_spec.md](docs/pilot_spec.md).
+
+## Repository layout
 
 ```
-aviation-clip-search/
-├── data/
-│   └── raw/                   # IEEE dataset (not committed)
-│       ├── aircraft_fuselage_coco/
-│       ├── aircraft_fuselage_voc/
-│       ├── aircraft_fuselage_yolo/
-│       └── unlabel_aircraft_fuselage/
-├── notebooks/
-│   └── 01_explore.ipynb       # dataset inspection and EDA
-├── src/
-│   ├── enrich.py              # LLM description generation pipeline
-│   ├── finetune.py            # CLIP fine-tuning with contrastive loss
-│   ├── embed.py               # image embedding + FAISS index construction
-│   └── query.py               # text query → retrieval interface
-├── outputs/
-│   └── embeddings/            # saved FAISS index and metadata
-├── requirements.txt
-└── README.md
+src/
+  model.py              load Gemma 4 E2B
+  enrich.py             generate descriptions (--backend local | endpoint)
+  finetune.py           fine-tune CLIP on image-level 60/20/20 split
+  embed.py              build FAISS index (--mode base | finetuned)
+  generate_queries.py   candidate search queries from descriptions
+  curate_queries.py     deduplicate and filter candidates
+  populate_tier1.py     label-based ground truth for Tier 1
+  tag_queries.py        HTML contact-sheet tool for Tier 2/3 ground truth
+  query.py              search and evaluation (--evaluate, --split val | test)
+docs/
+  pilot_spec.md         internal pilot proposal and data specification
+outputs/
+  eval_queries.json     41 evaluation queries across 3 tiers
+  eval_results/         base and fine-tuned evaluation results
+working.md              detailed run log and settings
+requirements.txt
 ```
 
----
+## Reproduce
 
-## Setup
-
-**Requirements:** Python 3.10+, Mac with 16GB RAM (Apple Silicon recommended)
+Python 3.11 and a Hugging Face account with access to Gemma 4. `working.md` has the exact settings and the problems I hit.
 
 ```bash
-# Clone and enter repo
-git clone https://github.com/your-username/aviation-clip-search.git
-cd aviation-clip-search
+python3.11 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+huggingface-cli login
+# place the dataset under data/raw/ (aircraft_fuselage_coco/annotations and images)
 
-# Create and activate virtual environment
-python3 -m venv venv
-source venv/bin/activate
-
-# Install dependencies
-pip install torch torchvision
-pip install open-clip-torch
-pip install transformers accelerate
-pip install faiss-cpu chromadb
-pip install Pillow numpy pandas tqdm
-pip install ipykernel jupyter
+python src/enrich.py --backend local
+python src/finetune.py
+python src/embed.py --mode base
+python src/embed.py --mode finetuned
+python src/query.py --mode base --evaluate --top_k 10 --split test
+python src/query.py --mode finetuned --evaluate --top_k 10 --split test
 ```
 
-**Verify MPS (Apple Silicon GPU) availability:**
-```python
-import torch
-print(torch.backends.mps.is_available())  # True on M-series Mac
-```
+## References
 
----
-
-## Phases
-
-| Phase | Description | Status |
-|-------|-------------|--------|
-| 1 | Dataset inspection — COCO annotation parsing, label inventory | 🔲 |
-| 2 | LLM enrichment — auto-generate text descriptions per image | 🔲 |
-| 3 | CLIP fine-tuning — contrastive training on enriched pairs | 🔲 |
-| 4 | Vector store — embed all images, build FAISS index | 🔲 |
-| 5 | Retrieval evaluation — base CLIP vs fine-tuned CLIP comparison | 🔲 |
-
----
-
-## Key Design Decisions
-
-**`open-clip-torch` over OpenAI CLIP** — The LAION-maintained fork is actively developed, supports fine-tuning out of the box, and uses the same pretrained ViT-B/32 weights. OpenAI's original CLIP library is largely unmaintained.
-
-**COCO format as working annotation format** — COCO's JSON structure is the most straightforward to parse programmatically for extracting image-label mappings.
-
-**LLM-generated descriptions over raw labels** — Bare defect category labels are too sparse for meaningful CLIP training. LLM-enriched descriptions introduce domain vocabulary, visual context, and spatial information that improves the quality of the text embedding space.
-
-**FAISS-cpu for local vector store** — Sufficient for this dataset size, no GPU build required, runs natively on Mac.
-
----
-
-## Roadmap
-
-- Semi-supervised label expansion using pseudo-labels from fine-tuned model on unlabeled images
-- Extend to aircraft hardware and components imagery for parts retrieval use case
-- Evaluate alternative backbones (CLIP ViT-L/14, Gemma 4 multimodal) as dataset grows
-- REST API wrapper around the retrieval interface for integration with maintenance tools
-
----
-
-## Notes
-
-Raw dataset files are not committed to this repository. Download from IEEE DataPort and place under `data/raw/` following the structure above.
+- Radford et al., "Learning Transferable Visual Models From Natural Language Supervision" (CLIP), ICML 2021.
+- Cherti et al., "Reproducible Scaling Laws for Contrastive Language-Image Learning" (OpenCLIP), CVPR 2023.
+- Johnson, Douze, Jegou, "Billion-scale similarity search with GPUs" (FAISS), IEEE Transactions on Big Data, 2019.

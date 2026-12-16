@@ -1,0 +1,34 @@
+# -------------------------------------------------------
+# aviation-clip-search
+# Python >= 3.10 | Mac Apple Silicon (MPS) recommended
+# -------------------------------------------------------
+
+# Core ML — install torch first before other packages
+torch==2.13.0
+torchvision==0.28.0
+
+# CLIP — pinned to 3.x (stable training API)
+# main branch has breaking training refactor as of 2026
+open-clip-torch==3.3.0
+
+# Hugging Face stack — LLM enrichment pipeline
+transformers==5.14.1
+accelerate==1.14.0
+huggingface-hub==1.24.0
+safetensors==0.8.0
+
+# Train/validation split (finetune.py) and held-out evaluation (query.py)
+scikit-learn==1.9.0
+
+# Vector store — use faiss-cpu only (faiss-gpu not supported on Mac)
+faiss-cpu==1.14.3
+
+# Data handling
+pillow==12.3.0
+numpy==2.4.6
+pandas==3.0.5
+tqdm==4.69.1
+
+# Notebook support
+ipykernel==7.3.0
+jupyter==1.1.1
